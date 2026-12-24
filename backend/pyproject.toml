@@ -1,0 +1,8 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-v"
+markers = [
+    "live_db: tests that require a live MongoDB Atlas connection via MONGODB_URI",
+    "live_llm: opt-in smoke tests that call external LLM APIs when explicitly enabled",
+]

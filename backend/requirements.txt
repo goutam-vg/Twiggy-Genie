@@ -1,0 +1,24 @@
+# Core Configuration & Validation
+pydantic>=2.10.0,<3.0.0
+pydantic-settings>=2.6.0,<3.0.0
+python-dotenv>=1.0.1,<2.0.0
+email-validator>=2.2.0,<3.0.0
+
+# Database (MongoDB Atlas via PyMongo)
+pymongo>=4.10.0,<5.0.0
+dnspython>=2.6.0,<3.0.0
+
+# Web API & Authentication
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+PyJWT>=2.9.0,<3.0.0
+argon2-cffi>=23.1.0,<26.0.0
+
+# Official Model Context Protocol SDK
+mcp>=1.9.0,<2.0.0
+jsonschema>=4.23.0,<5.0.0
+
+# Testing & HTTP Client
+pytest>=8.0.0,<10.0.0
+mongomock>=4.3.0,<5.0.0
+httpx>=0.28.0,<1.0.0
