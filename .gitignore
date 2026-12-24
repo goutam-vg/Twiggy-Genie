@@ -24,6 +24,7 @@ frontend/.vite/
 *.local
 
 # Testing / Reports / Temp
+.vercel
 playwright-report/
 test-results/
 *.log
