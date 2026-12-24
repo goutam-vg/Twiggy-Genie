@@ -68,6 +68,54 @@ def test_mcp_server_initialization_tool_discovery_and_transport_security(seeded_
             )
             assert evil_host.status_code == 421
 
+            # Production Render host and port patterns succeed while DNS rebinding protection stays active
+            for allowed_host in (
+                "twiggy-genie-backend-m955.onrender.com",
+                "twiggy-genie-backend-m955.onrender.com:443",
+            ):
+                render_host_init = client.post(
+                    "/mcp",
+                    headers={
+                        "Authorization": f"Bearer {token}",
+                        "Content-Type": "application/json",
+                        "Accept": "application/json, text/event-stream",
+                        "Host": allowed_host,
+                    },
+                    json={
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {
+                            "protocolVersion": "2025-03-26",
+                            "capabilities": {},
+                            "clientInfo": {"name": "render-host-check", "version": "1.0.0"},
+                        },
+                    },
+                )
+                assert render_host_init.status_code == 200
+
+            for dev_origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
+                dev_origin_init = client.post(
+                    "/mcp",
+                    headers={
+                        "Authorization": f"Bearer {token}",
+                        "Content-Type": "application/json",
+                        "Accept": "application/json, text/event-stream",
+                        "Origin": dev_origin,
+                    },
+                    json={
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {
+                            "protocolVersion": "2025-03-26",
+                            "capabilities": {},
+                            "clientInfo": {"name": "dev-origin-check", "version": "1.0.0"},
+                        },
+                    },
+                )
+                assert dev_origin_init.status_code == 200
+
             # Valid MCP Inspector browser Origin passes CORS preflight + exposes Mcp-Session-Id on POST
             cors_preflight = client.options(
                 "/mcp",

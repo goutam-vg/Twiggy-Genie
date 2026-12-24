@@ -18,4 +18,5 @@ EXPOSE 8000
 
 # Run a single Uvicorn process so Streamable HTTP MCP sessions (Mcp-Session-Id) and SSE
 # streams remain session-consistent across POST/GET/DELETE /mcp requests.
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Honor reverse-proxy X-Forwarded-Proto/For headers behind Render TLS termination.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

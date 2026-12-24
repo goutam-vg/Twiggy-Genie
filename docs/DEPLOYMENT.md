@@ -42,11 +42,13 @@ Browser / External MCP Client (MCP Inspector, Cursor, Claude Desktop)
 - `LLM_PROVIDER=gemini` (or `groq` / `openrouter`)
 - `LLM_MODEL=gemini-3.1-flash-lite-preview`
 - `GEMINI_API_KEY=<provider key>` (and/or `GROQ_API_KEY` / `OPENROUTER_API_KEY`)
-- `CORS_ORIGINS=https://<frontend-domain>,http://localhost:6274,http://127.0.0.1:6274`
-- `MCP_ISSUER_URL=https://<backend-domain>`
-- `MCP_RESOURCE_SERVER_URL=https://<backend-domain>/mcp`
-- `MCP_ALLOWED_HOSTS=<backend-domain>,127.0.0.1:*,localhost:*`
-- `MCP_ALLOWED_ORIGINS=https://<frontend-domain>,https://<backend-domain>,http://localhost:6274,http://127.0.0.1:6274`
+- `CORS_ORIGINS=https://<frontend-domain>,http://localhost:5173,http://127.0.0.1:5173,http://localhost:6274,http://127.0.0.1:6274`
+- `FRONTEND_ORIGIN=https://<vercel-domain>` *(append Vercel production origin once deployed)*
+- `MCP_SERVER_URL=https://twiggy-genie-backend-m955.onrender.com/mcp`
+- `MCP_ISSUER_URL=https://twiggy-genie-backend-m955.onrender.com`
+- `MCP_RESOURCE_SERVER_URL=https://twiggy-genie-backend-m955.onrender.com/mcp`
+- `MCP_ALLOWED_HOSTS=127.0.0.1:*,localhost:*,[::1]:*,twiggy-genie-backend-m955.onrender.com,twiggy-genie-backend-m955.onrender.com:*`
+- `MCP_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:6274,http://127.0.0.1:6274,https://twiggy-genie-backend-m955.onrender.com`
 
 ### Frontend Static Host (Vercel / Cloudflare Pages)
 

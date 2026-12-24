@@ -63,10 +63,21 @@ def _resolve_internal_targets(
             "http://localhost:8000/mcp",
             _TestClientMCPTransport(request.app),
         )
+    forwarded_proto = (
+        (request.headers.get("x-forwarded-proto") or "")
+        .split(",")[0]
+        .strip()
+        .lower()
+    )
+    scheme = forwarded_proto if forwarded_proto in {"http", "https"} else request.url.scheme
+    base = f"{scheme}://{request.url.netloc}".rstrip("/")
     if settings.mcp_server_url and settings.mcp_server_url != "http://localhost:8000/mcp":
-        base = f"{request.url.scheme}://{request.url.netloc}".rstrip("/")
-        return (base, settings.mcp_server_url, None)
-    base = f"{request.url.scheme}://{request.url.netloc}".rstrip("/")
+        return (base, settings.mcp_server_url.strip().rstrip("/"), None)
+    if (
+        settings.mcp_resource_server_url
+        and settings.mcp_resource_server_url != "http://localhost:8000/mcp"
+    ):
+        return (base, settings.mcp_resource_server_url.strip().rstrip("/"), None)
     return (base, f"{base}/mcp", None)
 
 

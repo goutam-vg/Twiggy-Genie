@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8000, ge=1, le=65535)
     cors_origins: str = Field(
-        default="http://localhost:5173,http://localhost:6274,http://127.0.0.1:6274"
+        default="http://localhost:5173,http://127.0.0.1:5173,http://localhost:6274,http://127.0.0.1:6274"
     )
 
     # MongoDB Atlas
@@ -72,10 +72,22 @@ class Settings(BaseSettings):
     mcp_server_url: str = Field(default="http://localhost:8000/mcp")
     mcp_issuer_url: str = Field(default="http://localhost:8000")
     mcp_resource_server_url: str = Field(default="http://localhost:8000/mcp")
-    mcp_allowed_hosts: str = Field(default="127.0.0.1:*,localhost:*,[::1]:*")
-    mcp_allowed_origins: str = Field(
-        default="http://127.0.0.1:*,http://localhost:*,http://[::1]:*,http://localhost:5173,http://localhost:6274,http://127.0.0.1:6274"
+    mcp_allowed_hosts: str = Field(
+        default=(
+            "127.0.0.1:*,localhost:*,[::1]:*,"
+            "twiggy-genie-backend-m955.onrender.com,"
+            "twiggy-genie-backend-m955.onrender.com:*"
+        )
     )
+    mcp_allowed_origins: str = Field(
+        default=(
+            "http://localhost:5173,http://127.0.0.1:5173,"
+            "http://localhost:6274,http://127.0.0.1:6274,"
+            "https://twiggy-genie-backend-m955.onrender.com"
+        )
+    )
+    render_external_hostname: Optional[str] = Field(default=None)
+    frontend_origin: Optional[str] = Field(default=None)
 
     # Genie LLM Provider Configuration (gemini | groq | openrouter | deterministic)
     llm_provider: str = Field(default="gemini")
@@ -87,20 +99,53 @@ class Settings(BaseSettings):
     llm_max_retries: int = Field(default=2, ge=0, le=5)
     llm_temperature: float = Field(default=0.1, ge=0.0, le=2.0)
 
+    @staticmethod
+    def _clean_entries(raw: str, *, strip_trailing_slash: bool) -> list[str]:
+        disallowed = {"*", "*:*", "http://*", "https://*", "http://*:*", "https://*:*"}
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for entry in raw.split(","):
+            val = entry.strip()
+            if strip_trailing_slash:
+                val = val.rstrip("/")
+            if not val or val.lower() in disallowed:
+                continue
+            if val not in seen:
+                seen.add(val)
+                cleaned.append(val)
+        return cleaned
+
     @property
     def cors_origins_list(self) -> list[str]:
-        """Return non-empty parsed CORS origins list."""
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        """Return non-empty parsed CORS origins list without trailing slashes or wildcards."""
+        origins = self._clean_entries(self.cors_origins, strip_trailing_slash=True)
+        if self.frontend_origin:
+            for extra in self._clean_entries(self.frontend_origin, strip_trailing_slash=True):
+                if extra not in origins:
+                    origins.append(extra)
+        return origins
 
     @property
     def mcp_allowed_hosts_list(self) -> list[str]:
         """Return allowed Host headers for MCP DNS-rebinding protection."""
-        return [h.strip() for h in self.mcp_allowed_hosts.split(",") if h.strip()]
+        hosts = self._clean_entries(self.mcp_allowed_hosts, strip_trailing_slash=False)
+        if self.render_external_hostname:
+            ext = self.render_external_hostname.strip().split("/")[0]
+            if ext and ext not in {"*", "*:*"}:
+                for candidate in (ext, f"{ext}:*"):
+                    if candidate not in hosts:
+                        hosts.append(candidate)
+        return hosts
 
     @property
     def mcp_allowed_origins_list(self) -> list[str]:
-        """Return allowed Origin headers for MCP DNS-rebinding protection."""
-        return [o.strip() for o in self.mcp_allowed_origins.split(",") if o.strip()]
+        """Return exact trusted Origin headers for MCP DNS-rebinding protection without wildcards."""
+        origins = self._clean_entries(self.mcp_allowed_origins, strip_trailing_slash=True)
+        if self.frontend_origin:
+            for extra in self._clean_entries(self.frontend_origin, strip_trailing_slash=True):
+                if extra not in origins:
+                    origins.append(extra)
+        return origins
 
     def has_mongodb_uri(self) -> bool:
         """Return True when a non-empty MONGODB_URI is configured."""

@@ -24,13 +24,19 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
       - key: CORS_ORIGINS
+        value: http://localhost:5173,http://127.0.0.1:5173,http://localhost:6274,http://127.0.0.1:6274,https://twiggy-genie-backend-m955.onrender.com
+      - key: FRONTEND_ORIGIN
         sync: false
+      - key: MCP_SERVER_URL
+        value: https://twiggy-genie-backend-m955.onrender.com/mcp
       - key: MCP_ISSUER_URL
-        sync: false
+        value: https://twiggy-genie-backend-m955.onrender.com
       - key: MCP_RESOURCE_SERVER_URL
-        sync: false
+        value: https://twiggy-genie-backend-m955.onrender.com/mcp
       - key: MCP_ALLOWED_HOSTS
-        sync: false
+        value: 127.0.0.1:*,localhost:*,[::1]:*,twiggy-genie-backend-m955.onrender.com,twiggy-genie-backend-m955.onrender.com:*
       - key: MCP_ALLOWED_ORIGINS
-        sync: false
+        value: http://localhost:5173,http://127.0.0.1:5173,http://localhost:6274,http://127.0.0.1:6274,https://twiggy-genie-backend-m955.onrender.com
