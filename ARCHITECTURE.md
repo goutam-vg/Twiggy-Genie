@@ -38,7 +38,7 @@ flowchart TD
 | **Schemas** | `backend/app/schemas/` | Strict Pydantic v2 input/output contracts (`extra="forbid"`) |
 | **Services** | `backend/app/services/` | All domain business rules, ETA calculations, eligibility enforcement, cart versioning, order confirmation, lifecycle transitions |
 | **Repositories** | `backend/app/repositories/` | Parameterized PyMongo queries, unique constraint enforcement, atomic conditional updates |
-| **Models & DB** | `backend/app/models/`, `backend/app/database/` | Canonical MongoDB schemas, connection manager, 25 indexes, idempotent seeding |
+| **Models & DB** | `backend/app/models/`, `backend/app/database/` | Canonical MongoDB schemas, connection manager, 30 explicit indexes (excluding `_id_`), idempotent seeding |
 
 ---
 
@@ -119,5 +119,5 @@ stateDiagram-v2
 
 ## 10. Production Deployment Architecture
 
-- **Persistent Container Backend (`backend/Dockerfile`, `render.yaml`):** Runs a single Uvicorn process (`uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}`) over HTTPS rather than stateless serverless workers so in-memory `FastMCP` `Mcp-Session-Id` state and long-lived SSE streams remain consistent across `/mcp` and `/api/genie/chat`.
-- **Static SPA Frontend (`frontend/vercel.json`):** Serves Vite production bundles (`dist/`) with client-side router rewrites to `/index.html`, communicating over `VITE_API_BASE_URL` with strict production `CORS_ORIGINS`, `MCP_ALLOWED_HOSTS`, and `MCP_ALLOWED_ORIGINS` allowlists. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Persistent Container Backend ([`backend/Dockerfile`](backend/Dockerfile), [`render.yaml`](render.yaml)):** Deployed on Render (`https://twiggy-genie-backend-m955.onrender.com`, MCP at `/mcp`) as a single Uvicorn process (`uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}`) over HTTPS so in-memory `FastMCP` `Mcp-Session-Id` state and long-lived SSE streams remain consistent across `/mcp` and `/api/genie/chat`.
+- **Static SPA Frontend ([`frontend/vercel.json`](frontend/vercel.json)):** Deployed on Vercel (`https://twiggy-genie-frontend-kappa.vercel.app`) with Vite client-side router rewrites to `/index.html`, communicating over `VITE_API_BASE_URL` with strict production `CORS_ORIGINS`, `MCP_ALLOWED_HOSTS`, and `MCP_ALLOWED_ORIGINS` allowlists. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

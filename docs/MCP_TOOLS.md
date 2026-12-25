@@ -22,7 +22,7 @@ FastAPI + FastMCP (/mcp, session_manager.run())
 
 ## 2. Transport, Endpoint & Session Lifecycle
 
-- **Endpoint:** `http://localhost:8000/mcp` (or `https://<deployed-host>/mcp`)
+- **Endpoint:** `http://127.0.0.1:8000/mcp` (or `https://twiggy-genie-backend-m955.onrender.com/mcp` in production)
 - **Transport:** MCP Streamable HTTP (`POST /mcp` JSON-RPC requests/SSE responses, `GET /mcp` SSE stream, `DELETE /mcp` session termination)
 - **Mount Strategy:** `mcp_server.streamable_http_app()` is configured with `streamable_http_path="/mcp"` and mounted at `"/"` after REST routers, avoiding `307` trailing-slash redirects on `/mcp`.
 - **Lifespan Management:** FastAPI's `lifespan` wraps `mcp_server.session_manager.run()` cleanly alongside MongoDB Atlas client initialization and shutdown.
@@ -117,7 +117,7 @@ Add an eligible dish to the authenticated user's single-restaurant cart using un
 - **Input Schema:**
   - `dish_id: string` (required, pattern `^D\d{4}$`, e.g. `"D0004"`)
   - `quantity: int = 1` (`1..50`)
-  - `clear_existing: bool = false` — Set `true` to explicitly clear an existing cart before adding
+  - `clear_existing: bool = false` — Set `true` to explicitly clear an existing cart before adding (required when adding from a different restaurant)
 - **Structured Output (`CartToolOutput`):**
   `id`, `restaurant_id`, `restaurant_name`, `items`, `version`, `subtotal`, `item_count`, `estimated_prep_minutes`, `eta`, `is_valid`, `validation_errors`, `updated_at`.
 

@@ -15,7 +15,7 @@
   - `pytest==9.2.0`, `mongomock==4.3.0`
 - **Secret Hygiene & Git Exclusion:**
   - User-supplied environment configuration was migrated safely from `.env.example` into `.env`, and `.env.example` was restored to placeholder-only values (verified via automated check: `MONGODB_URI`, `JWT_SECRET_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` contain no live secrets).
-  - `get_settings().has_mongodb_uri()` returned `True`; `get_settings().mongodb_db_name` = `twiggy_genie`; redacted target cluster host = `mongodb+srv://***:***@backend.w8uvcd4.mongodb.net/` (credentials never printed or logged).
+  - `get_settings().has_mongodb_uri()` returned `True`; `get_settings().mongodb_db_name` = `twiggy_genie`; redacted target cluster host = `mongodb+srv://***:***@<atlas-cluster>.mongodb.net/` (credentials never printed or logged).
   - `git check-ignore -v .env` confirmed `.gitignore:15:.env	.env`, and `git status --short` confirmed `.env` is excluded from Git tracking.
 
 ---
@@ -24,7 +24,7 @@
 
 Executed `backend/scripts/seed_database.py --repeat-check`:
 
-- **Connection Ping:** `{"ok": true, "database": "twiggy_genie", "uri_masked": "mongodb+srv://***:***@backend.w8uvcd4.mongodb.net/"}`
+- **Connection Ping:** `{"ok": true, "database": "twiggy_genie", "uri_masked": "mongodb+srv://***:***@<atlas-cluster>.mongodb.net/"}`
 - **Replica Set / Multi-Document Transactions:** `supports_transactions: true`
 - **Idempotent Double-Run Results:**
   - **Pass 1:** `restaurants_matched=120`, `restaurants_modified=0`, `restaurants_upserted=0`, `restaurants_total=120`; `dishes_matched=3000`, `dishes_modified=0`, `dishes_upserted=0`, `dishes_total=3000` (initial live import populated `120` restaurants and `3,000` dishes; after updating bulk upsert to `UpdateOne` `$set`, both `--repeat-check` passes reported `0` upserts and `0` modifications).
@@ -35,7 +35,7 @@ Executed `backend/scripts/seed_database.py --repeat-check`:
 
 ## 3. Collections, Schemas & Verified Atlas Indexes
 
-All **8 required collections** and **25 indexes** (including `$text` and TTL indexes) were created and verified on MongoDB Atlas:
+All **8 required collections** and **30 explicit indexes** (`IndexModel` specs, including `$text` and TTL indexes, excluding default `_id_`) were created and verified on MongoDB Atlas:
 
 | Collection | Verified Indexes |
 | --- | --- |
@@ -83,7 +83,7 @@ Verified via `verify_seeded_database(..., require_text_indexes=True)`:
 | --- | --- |
 | MongoDB connection verified | **PASSED** |
 | All required collections configured (`8`) | **PASSED** |
-| Indexes created (`25`, including `$text` & TTL) | **PASSED** |
+| Indexes created (`30` explicit specs, including `$text` & TTL) | **PASSED** |
 | 120 restaurants imported | **PASSED** |
 | 3,000 dishes imported | **PASSED** |
 | 40 intents accessible | **PASSED** |

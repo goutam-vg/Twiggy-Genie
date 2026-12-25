@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const FRONTEND_PORT = process.env.PW_FRONTEND_PORT || "5173";
+const FRONTEND_URL = `http://127.0.0.1:${FRONTEND_PORT}`;
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: false,
@@ -10,7 +13,7 @@ export default defineConfig({
   },
   reporter: [["list"]],
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: FRONTEND_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -28,8 +31,8 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: "node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort",
-      url: "http://127.0.0.1:5173",
+      command: `node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${FRONTEND_PORT} --strictPort`,
+      url: FRONTEND_URL,
       reuseExistingServer: !!process.env.PW_REUSE_SERVER,
       timeout: 30_000,
       env: {

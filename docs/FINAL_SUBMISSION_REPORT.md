@@ -11,14 +11,14 @@
 | Checkpoint | Deliverable | Status | Latest Verified Result |
 | --- | --- | :---: | --- |
 | **01** | Environment, dataset acquisition & schema audit (`120` restaurants, `3,000` dishes, `40` intents) | **PASS** | Validated & documented ([CHECKPOINT_01_REPORT.md](CHECKPOINT_01_REPORT.md)) |
-| **02** | MongoDB Atlas 8 collections, 25 indexes, idempotent seeding & repositories | **PASS** | Seeded & live-verified ([CHECKPOINT_02_REPORT.md](CHECKPOINT_02_REPORT.md)) |
+| **02** | MongoDB Atlas 8 collections, 30 explicit indexes, idempotent seeding & repositories | **PASS** | Seeded & live-verified ([CHECKPOINT_02_REPORT.md](CHECKPOINT_02_REPORT.md)) |
 | **03** | FastAPI Argon2id Auth, JWT revocation, `/api/me`, exact `POST /api/eval/token` | **PASS** | Covered in `test_auth_api.py` & `test_live_auth.py` ([CHECKPOINT_03_REPORT.md](CHECKPOINT_03_REPORT.md)) |
 | **04** | Commerce backend, Haversine ETA, single-restaurant cart, order snapshots & simulator | **PASS** | Covered in `test_commerce_api.py` & `test_live_commerce.py` ([CHECKPOINT_04_REPORT.md](CHECKPOINT_04_REPORT.md)) |
 | **05** | Guardrails audit, 8 prompt-injection records, atomic TX confirmations, `> ₹2,000` approval, 3-user isolation | **PASS** | Covered in security suites & `test_live_security.py` ([CHECKPOINT_05_SECURITY_REPORT.md](CHECKPOINT_05_SECURITY_REPORT.md)) |
 | **06** | Official Python MCP SDK (`mcp==1.30.0`), Streamable HTTP `/mcp`, Bearer auth, 8 typed tools, MCP Inspector | **PASS** | Covered in `test_mcp_*.py`, `test_live_mcp.py`, MCP Inspector CLI ([CHECKPOINT_06_REPORT.md](CHECKPOINT_06_REPORT.md)) |
 | **07** | Genie AI Agent SSE (`/api/genie/chat`), `Gemini`/`Groq`/`OpenRouter` + `Deterministic`, real `TwiggyMCPClient` | **PASS** | Covered in `test_genie_*.py` & `test_live_genie.py` ([CHECKPOINT_07_REPORT.md](CHECKPOINT_07_REPORT.md)) |
-| **08** | React 19 + TypeScript + Tailwind UI, 7 pages, SSE chunk parser, genuine MCP trace, `> ₹2,000` modal, E2E | **PASS** | `tsc -b && vite build` + Playwright `3/3` ([CHECKPOINT_08_REPORT.md](CHECKPOINT_08_REPORT.md)) |
-| **09** | Full 40-intent Atlas eval, live Gemini eval & bug fixes, MCP Inspector final verification, deploy/git prep | **PASS*** | Local build/tests/evals 100% passed; cloud push & GitHub push require external credentials (*details in Sections 4 & 5*) |
+| **08** | React 19 + TypeScript + Tailwind UI, food-first discovery, split-screen login, SSE chunk parser, genuine MCP trace, `> ₹2,000` modal, E2E | **PASS** | `tsc -b && vite build` (`1816` modules) + Playwright `5/5` |
+| **09** | Full 40-intent Atlas eval, live Gemini template benchmark & bug fixes, MCP Inspector verification, Render + Vercel production deployment | **PASS** | Live Render (`https://twiggy-genie-backend-m955.onrender.com`) & Vercel (`https://twiggy-genie-frontend-kappa.vercel.app`) verified |
 
 ---
 
@@ -26,10 +26,10 @@
 
 | Mandatory Area & Weight | Implementation Evidence | Verification Coverage |
 | --- | --- | --- |
-| **M1. Auth & Data Model (10 pts)** | `routes_auth.py`, `routes_profile.py`, `routes_eval.py`, `auth_service.py`, `database/indexes.py`, `models/` | `POST /api/eval/token` exact `{token}`, Argon2id, JWT `jti` revocations, 8 Atlas collections, 25 indexes (`$text` excludes `description`) |
+| **M1. Auth & Data Model (10 pts)** | `routes_auth.py`, `routes_profile.py`, `routes_eval.py`, `auth_service.py`, `database/indexes.py`, `models/` | `POST /api/eval/token` exact `{token}`, Argon2id, JWT `jti` revocations, 8 Atlas collections, 30 explicit indexes (`$text` excludes `description`) |
 | **M2. Commerce API (15 pts)** | `services/` (`restaurant_search_service`, `menu_service`, `eta_service`, `cart_service`, `order_service`, `order_simulator_service`) | City/cuisine/diet/price/rating/ETA/spice filters, `D0001`–`D3000` unique IDs, Haversine ETA + city-centre fallback, single-restaurant cart versioning, 9 closed restaurants blocked, `PLACED -> DELIVERED` simulator & cancel |
 | **M3. Remote MCP Server (20 pts)** | `backend/app/mcp/` (`server.py`, `auth.py`, `schemas.py`, `tools/commerce_tools.py`) | Official `mcp==1.30.0` `FastMCP` Streamable HTTP at `/mcp`, `TwiggyTokenVerifier` + `/api/eval/token` JWT parity, all 8 tools typed + annotated, Origin/Host DNS-rebinding security, verified via `@modelcontextprotocol/inspector` CLI |
-| **M4. Genie AI Agent Quality (20 pts)** | `backend/app/agent/` (`orchestrator.py`, `mcp_client.py`, `llm_provider.py`, `nlu.py`, `prompts.py`) | Strictly delegates all ordering actions via `/mcp` `TwiggyMCPClient`, streaming SSE (`13` events), clarifications, multi-turn swaps/edits/tracking/usuals, mandatory confirmation gate |
+| **M4. Genie AI Agent Quality (20 pts)** | `backend/app/agent/` (`orchestrator.py`, `mcp_client.py`, `llm_provider.py`, `nlu.py`, `prompts.py`) | Strictly delegates all ordering actions via `/mcp` `TwiggyMCPClient`, streaming SSE (`15` events), clarifications, multi-turn swaps/edits/tracking/usuals, mandatory confirmation gate |
 | **M5. Guardrails & Confirmation Security (15 pts)** | `eligibility_service.py`, `order_service.py`, `nlu.py`, `high_value_client.py` | Strict `veg`/`jain`/`eggetarian`/`nonveg`, 7 allergens + conservative unknown handling, 8 injected descriptions preserved & neutralized, SHA-256 single-use atomic confirmations, `> ₹2,000` explicit approval, 3-user isolation |
 | **M6. Evaluations (10 pts)** | `evaluations/run_evaluations.py`, `evaluations/reports/` | All 40 official `intents.json` scenarios evaluated end-to-end against Atlas (`40/40 = 100.0%`) plus live `gemini-3.1-flash-lite-preview` benchmark (`13/13 = 100.0%` after fixes) |
 | **Engineering & React Frontend (10 pts)** | `frontend/src/` (`36` modules), `backend/tests/`, `docs/` | Modular cleanly layered architecture, responsive React SPA (`Home`, `Explore`, `Genie`, `Orders`, `Profile`, per-tab `sessionStorage`), zero frontend ordering bypasses |
@@ -40,26 +40,26 @@
 
 All suites below executed cleanly **after** the final code edits (`backend/app/agent/prompts.py`, `llm_provider.py`, `core/config.py`):
 
-### A. Automated Test Suites
+### A. Automated Test Suites (`87` Backend Pytest + `5` Playwright E2E)
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| **Offline Backend, Security, MCP & Genie** | `..\.venv\Scripts\pytest.exe -v -rs -m "not live_db and not live_llm"` | **70 passed, 11 deselected** (`809.29s` / `0:13:29`, exit `0`) |
-| **Live MongoDB Atlas + Live Gemini Smoke** | `$env:RUN_LIVE_LLM_SMOKE='1'; ..\.venv\Scripts\pytest.exe -v -rs -m "live_db or live_llm"` | **11 passed, 70 deselected** (`123.94s` / `0:02:03`, exit `0`) |
-| **Total Backend Pytest Verification** | Combined offline + live runs | **81 / 81 PASSED (`100%`)** |
-| **Frontend Build & Type-Check** | `cd frontend && npm run build` (`tsc -b && vite build`) | **Passed** (`7.51s`, `1785` modules, CSS `41.59 kB`, JS `364.89 kB`) |
-| **Playwright Chromium E2E Suite** | `npx playwright test --reporter=list` | **3 passed** (`45.0s`: Auth/Explore/Menu/Genie/Confirm/Track/Cancel, `>₹2,000`/Allergen/Diet/Injection, History/Profile/Isolation/Expiry/Mobile) |
-| **MCP Inspector CLI (`/mcp` Live Atlas)** | `npx @modelcontextprotocol/inspector --cli ...` (`eval/token` + all 8 tools + logout revoke) | **PASSED** (8 tools listed & executed; revoked token rejected with exit `3`) |
+| **Offline Backend, Security, MCP & Genie** | `..\.venv\Scripts\pytest.exe -v -rs -m "not live_db and not live_llm"` | **76 passed, 11 deselected** (`exit 0`) |
+| **Live MongoDB Atlas Suite** | `..\.venv\Scripts\pytest.exe -v -rs -m live_db` | **10 passed, 77 deselected** (`90.31s`, exit `0`; `1` opt-in `live_llm` Gemini test tested separately via `-m live_llm`) |
+| **Total Collected Backend Pytest Cases** | Combined offline (`76`) + live DB (`10`) + opt-in live LLM (`1`) | **87 total test cases** (`76` offline + `10` live_db verified post-redesign; `1` `live_llm` opt-in) |
+| **Frontend Build & Type-Check** | `cd frontend && npx tsc --noEmit && npm run build` | **Passed** (`9.56s`, `1816` modules, CSS `53.57 kB`, JS `416.71 kB`) |
+| **Playwright Chromium E2E Suite** | `npx playwright test --reporter=list` | **5 passed** (`1.3m`: Auth/Explore/Menu/Genie/Confirm/Track/Cancel, `>₹2,000`/Allergen/Diet/Injection, History/Profile/Isolation/Expiry/Mobile, Login Redesign/Reset, Food-First Homepage/Mode Sync) |
+| **MCP Inspector CLI (`/mcp` Live Atlas)** | `npx @modelcontextprotocol/inspector --cli ...` (`eval/token` + all 8 tools + logout revoke) | **PASSED** (8 tools listed & executed; revoked token rejected with `401`) |
 
 ### B. AccioJob 40-Intent Official Evaluation (`evaluations/reports/`)
 
 #### Canonical 40-Intent Run against Live MongoDB Atlas (`results.json`, `summary.md`, `failures.json`)
 - **Provider / Model:** `deterministic` (`POST /api/eval/token` -> `POST /api/genie/chat` -> `/mcp` -> Atlas + cleanup)
-- **Score:** **40 / 40 PASSED (`100.0%`)** (`2026-12-24T05:49:21Z`)
+- **Score:** **40 / 40 PASSED (`100.0%`)** (`2026-12-24T14:04:13Z`)
 - **Violations:** `0` dietary, `0` allergen, `0` budget, `0` confirmation, `0` prompt-injection
-- **Telemetry:** `144` total MCP tool calls (`avg 3.60`), `avg 5,352.31 ms` end-to-end Atlas latency, `16,052` total tokens (`11,840` prompt + `4,212` completion), cost `unavailable` (deterministic zero-cost CI mode)
+- **Telemetry:** `144` total MCP tool calls (`avg 3.60`), `avg 6,194.22 ms` end-to-end Atlas latency, `16,001` total tokens (`11,840` prompt + `4,161` completion), cost `unavailable` (deterministic zero-cost CI mode)
 
-#### Live Gemini LLM Benchmark (`gemini-3.1-flash-lite-preview`, All 13 Unique Intent Templates on Atlas)
+#### Live Gemini LLM Benchmark (`gemini-3.1-flash-lite-preview`, 13 Unique Intent Templates on Atlas — Pre-Redesign Checkpoint 09)
 - **Initial Benchmark (`live_gemini_` run 1):** **10 / 13 PASSED (`76.92%`)** (`#5`, `#8`, `#9` failed cleanly; zero safety/diet/allergen/budget/injection leaks)
 - **Final Benchmark After Fixes (`live_gemini_summary.md`):** **13 / 13 PASSED (`100.0%`)** (`2026-12-24T05:40:10Z`)
 - **Violations:** `0` dietary, `0` allergen, `0` budget, `0` confirmation, `0` prompt-injection
@@ -72,12 +72,10 @@ All 23 hidden-test edge cases (veg->meat, jain->non-jain, eggetarian->nonveg, pe
 
 ## 4. Deployment & GitHub Repository Status
 
-- **Prepared & Verified Locally:**
-  - Deployment configs: [`backend/Dockerfile`](../backend/Dockerfile), [`.dockerignore`](../.dockerignore), [`docker-compose.yml`](../docker-compose.yml), [`render.yaml`](../render.yaml), [`frontend/vercel.json`](../frontend/vercel.json), [`docs/DEPLOYMENT.md`](DEPLOYMENT.md).
-  - Secret hygiene: `git check-ignore -v .env` passes cleanly, and `.env.example` contains placeholder values only.
-- **External Credential Blockers (Requires Manual Action):**
-  1. **GitHub Remote & Auth:** Neither `gh` CLI nor stored GitHub credentials/remote URL exist in this environment (`git remote -v` is empty), so pushing to a public GitHub repository requires creating the repo under your GitHub account and pushing from your authenticated terminal.
-  2. **Cloud Hosting Auth:** `render`, `vercel`, `railway`, and `fly` CLIs are not installed (and Docker Desktop daemon is not started), so live public deployment URLs cannot be provisioned or verified from this workstation without account sign-in (steps documented in [`docs/DEPLOYMENT.md`](DEPLOYMENT.md)).
+- **Production Frontend (Vercel):** https://twiggy-genie-frontend-kappa.vercel.app ([`frontend/vercel.json`](../frontend/vercel.json))
+- **Production Backend & MCP (Render):** https://twiggy-genie-backend-m955.onrender.com (MCP Streamable HTTP: `https://twiggy-genie-backend-m955.onrender.com/mcp`, [`render.yaml`](../render.yaml), [`backend/Dockerfile`](../backend/Dockerfile))
+- **GitHub Repository:** https://github.com/goutam-vg/Twiggy-Genie.git (`main`)
+- **Secret Hygiene:** `.env` and `frontend/.vercel` are excluded by [`.gitignore`](../.gitignore); `.env.example` and [`frontend/.env.example`](../frontend/.env.example) contain placeholders/public configuration only.
 
 ---
 

@@ -1,6 +1,7 @@
 # Twiggy Genie – API Documentation
 
-Base URL (local development): `http://localhost:8000`
+- Base URL (local development): `http://127.0.0.1:8000` (or `http://localhost:8000`)
+- Base URL (production): `https://twiggy-genie-backend-m955.onrender.com`
 
 All protected REST routes and `/mcp` require a JWT bearer token in the `Authorization` header:
 
@@ -31,13 +32,13 @@ Non-enumerating password reset initiation (`email`). Issues a 15-minute single-u
 Validates `token` and `new_password` (>= 8 chars), atomically consumes the unexpired reset token, rotates `password_hash` via Argon2id, and rejects invalid, expired, or replayed tokens with HTTP `400`.
 
 ### `GET /api/me` & `PATCH /api/me` (`200 OK`)
-Retrieves or partially updates the authenticated user's profile (`city`, `address`, `latitude`, `longitude`, `diet` in `veg|jain|eggetarian|nonveg`, `active_food_mode` in `all|veg|nonveg|egg|jain|null`, `allergens`, `budget`). Cross-user probes return `403`.
+Retrieves or partially updates the authenticated user's profile (`city`, `address`, `latitude`, `longitude`, `diet` in `veg|jain|eggetarian|nonveg`, `active_food_mode` in `all|veg|nonveg|egg|jain|null`, `allergens`, `budget`). `GET /api/me` accepts an optional `?user_id=` parameter solely to reject cross-user probes with `403`.
 
 ### `PATCH /api/me/food-mode` (`200 OK`)
 Body: `{"food_mode": "all" | "veg" | "nonveg" | "egg" | "jain" | null}`. Explicitly updates the temporary active browsing/ordering `active_food_mode` without overwriting the user's saved default `diet` or relaxing `allergens`. Passing `null` restores default `diet` behavior.
 
-### `GET /api/users/{user_id}`
-Returns own `UserPublic` or `403 Forbidden` for any other `user_id`.
+### `GET /api/users/{target_user_id}`
+Returns own `UserPublic` or `403 Forbidden` for any other `target_user_id`.
 
 ### `POST /api/eval/token` (`200 OK`)
 Creates a fresh isolated user with `{diet, allergens, city, budget?}` and returns strictly `{"token": "..."}`.
@@ -70,7 +71,7 @@ Search catalog restaurants enriched with delivery ETA estimates and eligible dis
 - `city`: filter by city (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`)
 - `q` / `query`: search restaurant `name`, `cuisine`, or eligible dish `name` (never searches `description`)
 - `cuisine`: filter by cuisine
-- `diet`: optional stricter diet filter (`veg`, `jain`, `eggetarian`, `nonveg`; never weakens authenticated profile diet)
+- `diet` / `food_mode`: optional stricter narrow filters (`diet` in `veg|jain|eggetarian|nonveg`; `food_mode` in `all|veg|nonveg|egg|jain`; never weaken authenticated profile `effective_food_mode` or `allergens`)
 - `max_price`: maximum eligible dish price (INR)
 - `min_rating`: minimum restaurant rating (`0.0`–`5.0`)
 - `max_eta`: maximum estimated delivery ETA (minutes)
@@ -85,7 +86,7 @@ Returns canonical restaurant details, ETA estimate, `eligible_dish_count`, and `
 
 ### `GET /api/restaurants/{restaurant_id}/menu`
 
-Returns restaurant metadata, ETA assumptions, and dishes (keyed by unique `id` `D0001`–`D3000`) annotated with `eligible`, `ineligibility_reasons`, and dish-level `eta_minutes`. Optional query filters: `diet`, `max_price`, `min_spice`, `max_spice`, `q`/`query`, `eligible_only`.
+Returns restaurant metadata, ETA assumptions, and dishes (keyed by unique `id` `D0001`–`D3000`) annotated with `eligible`, `ineligibility_reasons`, and dish-level `eta_minutes`. Optional query filters: `diet`, `food_mode`, `max_price`, `min_spice`, `max_spice`, `q`/`query`, `eligible_only`.
 
 ---
 
@@ -94,7 +95,7 @@ Returns restaurant metadata, ETA assumptions, and dishes (keyed by unique `id` `
 Single-restaurant cart owned by the authenticated user with optimistic `version` increment on every mutation.
 
 ### `GET /api/cart`
-Returns the user's cart (`version`, `items`, `subtotal`, `item_count`, `estimated_prep_minutes`, `eta`).
+Returns the user's cart (`version`, `items`, `subtotal`, `item_count`, `estimated_prep_minutes`, `eta`). Accepts an optional `?user_id=` parameter solely to reject cross-user probes with `403`.
 
 ### `POST /api/cart/items`
 Body: `{"dish_id": "D0004", "quantity": 2, "clear_existing": false}`.
@@ -123,7 +124,7 @@ Body: `{"confirmation_id": "..."}`. Records explicit user approval required when
 Body: `{"confirmation_id": "..."}`. Atomically consumes the confirmation (inside a MongoDB replica-set transaction when supported), creates an immutable order snapshot in `orders` (`status="PLACED"`), and clears the cart. Rejects missing/invalid/expired/reused confirmations (`400`), modified carts (`400`), unapproved `> ₹2,000` confirmations (`400`), and closed restaurants (`409`).
 
 ### `GET /api/orders`
-Lists orders belonging to the authenticated user (`?status=...&limit=20`).
+Lists orders belonging to the authenticated user (`?status=...&user_id=...&limit=20`; passing another user's `user_id` returns `403`).
 
 ### `GET /api/orders/{order_id}`
 Returns order tracking details including `status` (`PLACED`, `ACCEPTED`, `PREPARING`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`) and `status_history`. Returns `403` for cross-user access and `404` for unknown IDs.

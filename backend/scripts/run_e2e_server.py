@@ -27,7 +27,7 @@ def main() -> None:
     base = get_settings()
     allowed_origins = (
         f"http://127.0.0.1:{args.port},http://localhost:{args.port},"
-        "http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173,http://localhost:4173"
+        "http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5174,http://localhost:5174,http://127.0.0.1:4173,http://localhost:4173"
     )
     scoped = base.model_copy(
         update={
@@ -38,7 +38,7 @@ def main() -> None:
             "mcp_allowed_hosts": "127.0.0.1:*,localhost:*,[::1]:*",
             "mcp_allowed_origins": (
                 "http://127.0.0.1:*,http://localhost:*,http://[::1]:*,"
-                "http://127.0.0.1:5173,http://localhost:5173"
+                "http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5174,http://localhost:5174"
             ),
             "jwt_secret_key": base.jwt_secret_key
             if base.has_jwt_secret()

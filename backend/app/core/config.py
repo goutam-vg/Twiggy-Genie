@@ -45,7 +45,11 @@ class Settings(BaseSettings):
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8000, ge=1, le=65535)
     cors_origins: str = Field(
-        default="http://localhost:5173,http://127.0.0.1:5173,http://localhost:6274,http://127.0.0.1:6274"
+        default=(
+            "http://localhost:5173,http://127.0.0.1:5173,"
+            "http://localhost:6274,http://127.0.0.1:6274,"
+            "https://twiggy-genie-frontend-kappa.vercel.app"
+        )
     )
 
     # MongoDB Atlas
@@ -83,7 +87,8 @@ class Settings(BaseSettings):
         default=(
             "http://localhost:5173,http://127.0.0.1:5173,"
             "http://localhost:6274,http://127.0.0.1:6274,"
-            "https://twiggy-genie-backend-m955.onrender.com"
+            "https://twiggy-genie-backend-m955.onrender.com,"
+            "https://twiggy-genie-frontend-kappa.vercel.app"
         )
     )
     render_external_hostname: Optional[str] = Field(default=None)
@@ -105,7 +110,7 @@ class Settings(BaseSettings):
         cleaned: list[str] = []
         seen: set[str] = set()
         for entry in raw.split(","):
-            val = entry.strip()
+            val = entry.strip().strip("\"'").strip()
             if strip_trailing_slash:
                 val = val.rstrip("/")
             if not val or val.lower() in disallowed:

@@ -12,8 +12,8 @@ AI-powered food ordering platform built with **FastAPI**, **MongoDB Atlas (PyMon
 - **Frontend:** React 19, Vite 7, TypeScript 5.8, Tailwind CSS v4, Lucide icons, React Router v7
 - **MCP Server & Client:** Official Python MCP SDK (`mcp==1.30.0`, `FastMCP` Streamable HTTP at `/mcp`, `ClientSession` adapter in `app/agent/mcp_client.py`)
 - **AI Agent (Genie):** Configurable multi-provider streaming LLM orchestrator (`GeminiProvider`, `Groq` / `OpenRouter` OpenAI-compatible SSE, `DeterministicTestProvider`), NLU constraints, multi-turn conversation memory, strict confirmation & `> ₹2,000` security gates
-- **Database:** MongoDB Atlas (8 collections, 25 indexes including `$text` and TTL indexes)
-- **Testing:** Pytest (`74` offline + `10` live Atlas + `1` opt-in live Gemini), Playwright Chromium (`5/5` E2E specs), `mongomock`, `httpx` / FastAPI `TestClient`, MCP Inspector CLI (`@modelcontextprotocol/inspector`)
+- **Database:** MongoDB Atlas (8 collections, 30 explicit indexes including `$text` and TTL indexes, excluding default `_id_` indexes)
+- **Testing:** Pytest (`87` total: `76` offline + `10` live Atlas + `1` opt-in live Gemini), Playwright Chromium (`5` E2E specs), `mongomock`, `httpx` / FastAPI `TestClient`, MCP Inspector CLI (`@modelcontextprotocol/inspector`)
 - **Dataset:** Official `twiggy_genie_v1` (120 restaurants, 3,000 dishes, 40 intents across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune)
 
 ---
@@ -100,7 +100,7 @@ Copy `.env.example` to `.env` (excluded from Git by `.gitignore`) and populate:
 - `MONGODB_URI`: MongoDB Atlas connection string
 - `MONGODB_DB_NAME`: `twiggy_genie`
 - `JWT_SECRET_KEY`: cryptographically random secret (>= 32 chars)
-- `CORS_ORIGINS`: comma-separated browser origins (includes `http://localhost:5173`, `http://localhost:6274`, `http://127.0.0.1:6274`)
+- `CORS_ORIGINS`: comma-separated browser origins (includes `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:6274`, `http://127.0.0.1:6274`, and `https://twiggy-genie-frontend-kappa.vercel.app`)
 - `MCP_ISSUER_URL` / `MCP_RESOURCE_SERVER_URL`: base server URL and `/mcp` resource URL
 - `MCP_ALLOWED_HOSTS` / `MCP_ALLOWED_ORIGINS`: DNS-rebinding & Origin allowlist for `/mcp`
 - `LLM_PROVIDER` / `LLM_MODEL` / `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY`: Genie AI provider configuration (`gemini`, `groq`, `openrouter`, or `deterministic` for offline CI)
@@ -113,7 +113,7 @@ Copy `.env.example` to `.env` (excluded from Git by `.gitignore`) and populate:
 # Validate dataset locally without connecting to Atlas
 .\.venv\Scripts\python.exe backend\scripts\seed_database.py --dry-run
 
-# Seed MongoDB Atlas, create all 25 indexes, and verify repeat-run idempotency
+# Seed MongoDB Atlas, create all 30 explicit indexes, and verify repeat-run idempotency
 .\.venv\Scripts\python.exe backend\scripts\seed_database.py --repeat-check
 ```
 
@@ -123,10 +123,10 @@ Copy `.env.example` to `.env` (excluded from Git by `.gitignore`) and populate:
 
 ```powershell
 cd Twiggy-Genie\backend
-..\.venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8000 --reload
+..\.venv\Scripts\uvicorn.exe app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Interactive OpenAPI documentation is available at `http://localhost:8000/docs`, and the authenticated remote MCP Streamable HTTP endpoint is mounted at `http://localhost:8000/mcp`.
+Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs`, and the authenticated remote MCP Streamable HTTP endpoint is mounted at `http://127.0.0.1:8000/mcp`.
 
 ---
 
@@ -136,7 +136,7 @@ Interactive OpenAPI documentation is available at `http://localhost:8000/docs`, 
 cd Twiggy-Genie\frontend
 npm install
 npm run build         # Type-check & production Vite bundle
-npm run dev           # Starts http://127.0.0.1:5173 (calls backend at VITE_API_BASE_URL, default http://localhost:8000)
+npm run dev           # Starts http://127.0.0.1:5173 (calls matching loopback backend :8000 when VITE_API_BASE_URL is unset)
 ```
 
 See [docs/FRONTEND.md](docs/FRONTEND.md) for routes, SSE stream parsing, `sessionStorage` trade-offs, and `> ₹2,000` approval workflow details.
@@ -227,17 +227,18 @@ cd Twiggy-Genie
 
 *(Cost is reported as `unavailable` because no authoritative billing pricing schedule is configured in local runtime settings; all generated outputs are saved in `evaluations/reports/`. See [docs/HOME_AND_GENIE_REDESIGN_REPORT.md](docs/HOME_AND_GENIE_REDESIGN_REPORT.md) for full UI/UX redesign details.)*
 
-### Latest Regression Totals (Verified Post-Final-Edit)
-- **Pytest Offline Suite:** `74 passed, 11 deselected` (`1301.95s`)
-- **Pytest Live MongoDB Atlas Suite:** `10 passed, 75 deselected` (`122.49s`) *(plus `1` opt-in `live_llm` Gemini test deselected in offline/live_db runs)*
-- **TypeScript & Frontend Build:** `npx tsc --noEmit` exit `0`; `npm run build` (`18.91s`, `1816` modules)
-- **Playwright Chromium E2E:** `5/5 passed` (`1.9m`, exit `0`; tests `1`–`5`, covering split-screen Login/Reset, food-first Homepage, Search, Veg/Non-Veg mode sync, Genie cards, ordering, `> ₹2,000` approval, tracking, cancellation, and mobile layouts)
-- **MCP Inspector CLI (`/mcp` Live Atlas):** All 8 tools listed & executed + revoked-token exit `3` verified
+### Latest Regression Totals
+- **Pytest Offline Suite:** `76 passed, 11 deselected` (`-m "not live_db and not live_llm"`)
+- **Pytest Live MongoDB Atlas Suite:** `10 passed, 77 deselected` (`-m live_db`; plus `1` opt-in `live_llm` Gemini test in the `87`-test suite)
+- **TypeScript & Frontend Build:** `npx tsc --noEmit` & `npm run build` (`1816` modules)
+- **Playwright Chromium E2E:** `5/5 passed` (`frontend/tests/twiggy.spec.ts` covering Login/Reset, food-first discovery, mode toggle, Genie MCP ordering, `> ₹2,000` approval, tracking/cancellation, and mobile layout)
+- **MCP Inspector CLI (`/mcp`):** All 8 tools discovered & executed + revoked-token rejection verified
 
 ---
 
 ## Deployment & Repository Status
 
-- **Container & Static Hosting Blueprints:** See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [backend/Dockerfile](backend/Dockerfile), [render.yaml](render.yaml), and [frontend/vercel.json](frontend/vercel.json) (uses single-process persistent Uvicorn so `/mcp` Streamable HTTP sessions & SSE remain intact).
-- **Testing & Final Audit Docs:** [docs/TESTING.md](docs/TESTING.md), [docs/FINAL_SUBMISSION_REPORT.md](docs/FINAL_SUBMISSION_REPORT.md).
-- **Deployment / GitHub Notes:** Cloud hosting CLIs and GitHub remote authentication are not configured in this local environment, so external HTTPS URLs and remote push require running `git remote add origin ... && git push` and connecting Render/Vercel with your credentials per [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Production Frontend (Vercel):** https://twiggy-genie-frontend-kappa.vercel.app ([`frontend/vercel.json`](frontend/vercel.json))
+- **Production Backend & MCP (Render):** https://twiggy-genie-backend-m955.onrender.com (MCP endpoint: `https://twiggy-genie-backend-m955.onrender.com/mcp`, [`render.yaml`](render.yaml), [`backend/Dockerfile`](backend/Dockerfile))
+- **GitHub Repository:** https://github.com/goutam-vg/Twiggy-Genie.git
+- **Docs:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/TESTING.md](docs/TESTING.md), [docs/FINAL_SUBMISSION_REPORT.md](docs/FINAL_SUBMISSION_REPORT.md)

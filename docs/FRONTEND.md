@@ -97,7 +97,7 @@ frontend/src/
 cd Twiggy-Genie\frontend
 npm install
 npm run build         # Type-check (tsc -b) + production Vite bundle
-npm run dev           # Starts http://127.0.0.1:5173 (connects to VITE_API_BASE_URL, default http://localhost:8000)
+npm run dev           # Starts http://127.0.0.1:5173 (connects to matching loopback :8000 backend when VITE_API_BASE_URL is unset)
 
 # End-to-End Playwright verification (Chromium against seeded FastAPI + /mcp + DeterministicTestProvider)
 npx playwright test --reporter=list

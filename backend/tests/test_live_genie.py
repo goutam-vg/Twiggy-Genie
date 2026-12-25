@@ -13,7 +13,6 @@ from app.core.config import get_settings
 from app.database import CollectionName
 from app.main import create_app
 from tests.genie_test_helpers import chat_sse_via_client
-from tests.mcp_test_helpers import local_client
 
 
 def _cleanup_user_data(db, user_ids, order_ids, conv_ids):
@@ -57,7 +56,7 @@ def test_live_atlas_genie_end_to_end_deterministic_journey(live_db_manager):
     conv_ids = []
     try:
         base_url = f"http://127.0.0.1:{port}"
-        with local_client(base_url) as cli:
+        with httpx.Client(base_url=base_url, trust_env=False, timeout=60.0) as cli:
             for _ in range(100):
                 try:
                     if cli.get("/health").status_code == 200:

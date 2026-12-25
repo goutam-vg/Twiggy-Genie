@@ -37,6 +37,20 @@ def test_render_yaml_and_dockerfile_configuration():
     assert "twiggy-genie-backend-m955.onrender.com" in render_yaml
     assert "twiggy-genie-backend-m955.onrender.com:*" in render_yaml
 
+    # Verify render.yaml production CORS_ORIGINS & MCP_ALLOWED_ORIGINS keep production origins only
+    import re
+
+    cors_match = re.search(r"key:\s*CORS_ORIGINS\s*\r?\n\s*value:\s*([^\r\n]+)", render_yaml)
+    mcp_origins_match = re.search(r"key:\s*MCP_ALLOWED_ORIGINS\s*\r?\n\s*value:\s*([^\r\n]+)", render_yaml)
+    assert cors_match is not None and mcp_origins_match is not None
+    prod_cors = cors_match.group(1).strip()
+    prod_mcp_origins = mcp_origins_match.group(1).strip()
+    assert prod_cors == "https://twiggy-genie-frontend-kappa.vercel.app"
+    assert "https://twiggy-genie-frontend-kappa.vercel.app" in prod_mcp_origins
+    for disallowed_dev in ("localhost", "127.0.0.1", "*"):
+        assert disallowed_dev not in prod_cors
+        assert disallowed_dev not in prod_mcp_origins
+
     dockerfile = (PROJECT_ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
     assert "COPY backend /app/backend" in dockerfile
     assert "COPY data/twiggy_genie_v1 /app/data/twiggy_genie_v1" in dockerfile
@@ -51,14 +65,55 @@ def test_render_yaml_and_dockerfile_configuration():
 
 
 def test_production_cors_origin_normalization_and_genie_target_resolution(seeded_mock_db):
-    default_settings = Settings(jwt_secret_key="default-check-jwt-secret-key-with-more-than-32-chars")
+    default_settings = Settings(
+        _env_file=None,
+        jwt_secret_key="default-check-jwt-secret-key-with-more-than-32-chars",
+    )
     assert "twiggy-genie-backend-m955.onrender.com" in default_settings.mcp_allowed_hosts_list
     assert "twiggy-genie-backend-m955.onrender.com:*" in default_settings.mcp_allowed_hosts_list
     assert "127.0.0.1:*" in default_settings.mcp_allowed_hosts_list
     assert "localhost:*" in default_settings.mcp_allowed_hosts_list
+    assert "http://localhost:5173" in default_settings.cors_origins_list
+    assert "http://127.0.0.1:5173" in default_settings.cors_origins_list
+    assert "https://twiggy-genie-frontend-kappa.vercel.app" in default_settings.cors_origins_list
     assert "http://localhost:5173" in default_settings.mcp_allowed_origins_list
     assert "http://127.0.0.1:5173" in default_settings.mcp_allowed_origins_list
+    assert "https://twiggy-genie-frontend-kappa.vercel.app" in default_settings.mcp_allowed_origins_list
     assert "https://*" not in default_settings.mcp_allowed_origins_list
+
+    # Test real CORS preflight across dev loopback variants & production Vercel domain (no wildcard)
+    from app.main import create_app
+    from fastapi.testclient import TestClient
+
+    default_app = create_app(db=seeded_mock_db, settings=default_settings)
+    with TestClient(default_app) as tc:
+        for allowed_origin in (
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "https://twiggy-genie-frontend-kappa.vercel.app",
+        ):
+            opt = tc.options(
+                "/api/auth/login",
+                headers={
+                    "Origin": allowed_origin,
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "authorization,content-type",
+                },
+            )
+            assert opt.status_code == 200
+            assert opt.headers.get("access-control-allow-origin") == allowed_origin
+            assert opt.headers.get("access-control-allow-origin") != "*"
+            assert opt.headers.get("access-control-allow-credentials") == "true"
+
+        evil_opt = tc.options(
+            "/api/auth/login",
+            headers={
+                "Origin": "https://evil.attacker.example",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        assert evil_opt.status_code == 400
 
     wildcard_rejected = Settings(
         jwt_secret_key="prod-preflight-jwt-secret-key-with-more-than-32-chars",

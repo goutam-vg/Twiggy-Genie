@@ -27,9 +27,9 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: CORS_ORIGINS
-        value: http://localhost:5173,http://127.0.0.1:5173,http://localhost:6274,http://127.0.0.1:6274,https://twiggy-genie-backend-m955.onrender.com
+        value: https://twiggy-genie-frontend-kappa.vercel.app
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: https://twiggy-genie-frontend-kappa.vercel.app
       - key: MCP_SERVER_URL
         value: https://twiggy-genie-backend-m955.onrender.com/mcp
       - key: MCP_ISSUER_URL
@@ -39,4 +39,4 @@ services:
       - key: MCP_ALLOWED_HOSTS
         value: 127.0.0.1:*,localhost:*,[::1]:*,twiggy-genie-backend-m955.onrender.com,twiggy-genie-backend-m955.onrender.com:*
       - key: MCP_ALLOWED_ORIGINS
-        value: http://localhost:5173,http://127.0.0.1:5173,http://localhost:6274,http://127.0.0.1:6274,https://twiggy-genie-backend-m955.onrender.com
+        value: https://twiggy-genie-frontend-kappa.vercel.app,https://twiggy-genie-backend-m955.onrender.com

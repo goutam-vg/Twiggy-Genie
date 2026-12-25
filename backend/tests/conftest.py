@@ -45,9 +45,9 @@ def seeded_mock_db(mock_db, dataset_dir):
     return mock_db
 
 
-@pytest.fixture()
+@pytest.fixture(scope="session")
 def live_db_manager():
-    """Provide a live MongoDatabaseManager when MONGODB_URI is set; otherwise skip."""
+    """Provide a shared live MongoDatabaseManager when MONGODB_URI is set; otherwise skip."""
     settings: Settings = get_settings()
     if not settings.has_mongodb_uri():
         pytest.skip("MONGODB_URI is not configured; live MongoDB Atlas verification skipped.")
